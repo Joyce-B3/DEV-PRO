@@ -1,0 +1,257 @@
+{
+  "info": {
+    "name": "TMP API v1",
+    "description": "Scénarios CRUD pour l'API des enseignants TMP. Exécuter les requêtes dans l'ordre pour utiliser l'identifiant créé.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "createdTeacherId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET - liste des enseignants",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/teachers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Réponse 200 avec une liste JSON', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET - filtrer par bureau",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/teachers?bureau=B105"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tous les enseignants sont dans le bureau B105', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.json().forEach(function (teacher) {",
+              "    pm.expect(teacher.bureau).to.eql('B105');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET - un enseignant existant",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/teachers/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Un enseignant est renvoyé', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.have.property('id', 1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST - créer un enseignant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Martin\",\n  \"prenom\": \"Paul\",\n  \"email\": \"paul.martin@tmp.fr\",\n  \"bureau\": \"B210\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/teachers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Enseignant créé avec le code 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "  var teacher = pm.response.json();",
+              "  pm.expect(teacher).to.have.property('id');",
+              "  pm.collectionVariables.set('createdTeacherId', teacher.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET - lire l'enseignant créé",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/teachers/{{createdTeacherId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('L’enseignant créé est trouvé', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('createdTeacherId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT - modifier l'enseignant créé",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bureau\": \"B211\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/teachers/{{createdTeacherId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Le bureau est modifié', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().bureau).to.eql('B211');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST - erreur si le nom manque",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"prenom\": \"Sans nom\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/teachers"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Le serveur rejette les données incomplètes', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.have.property('error');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE - supprimer l'enseignant créé",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/teachers/{{createdTeacherId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('La suppression répond 204 sans corps', function () {",
+              "  pm.response.to.have.status(204);",
+              "  pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET - erreur si l'enseignant n'existe plus",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/teachers/{{createdTeacherId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('L’enseignant supprimé renvoie 404', function () {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json()).to.have.property('error');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
